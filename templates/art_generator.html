@@ -1,0 +1,322 @@
+{% extends 'base.html' %}
+
+{% block title %}Générateur d'Art - ArtMix{% endblock %}
+
+{% block extra_css %}
+<style>
+    .generator-canvas {
+        background: #f5f5f5;
+        border: 2px solid #ddd;
+        border-radius: 8px;
+        max-width: 100%;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    
+    .preview-container {
+        position: relative;
+        min-height: 400px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .loading-spinner {
+        display: none;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+    }
+    
+    .loading-spinner.active {
+        display: block;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="generator-section">
+    <div class="container">
+        <div class="page-header">
+            <h1>
+                <i class="fas fa-wand-magic-sparkles"></i>
+                Générateur d'Art IA
+            </h1>
+            <p>Créez votre œuvre unique en ajustant les paramètres ci-dessous</p>
+        </div>
+        
+        <div class="generator-layout">
+            <!-- Panneau de contrôle -->
+            <div class="controls-panel">
+                <h2><i class="fas fa-sliders-h"></i> Paramètres</h2>
+                
+                <form id="artGeneratorForm">
+                    <!-- Titre de l'œuvre -->
+                    <div class="form-group">
+                        <label for="titre">
+                            <i class="fas fa-heading"></i> Titre de l'œuvre
+                        </label>
+                        <input type="text" id="titre" name="titre" class="form-control" 
+                               placeholder="Mon œuvre géniale" required>
+                    </div>
+                    
+                    <!-- Style -->
+                    <div class="form-group">
+                        <label for="style">
+                            <i class="fas fa-palette"></i> Style artistique
+                        </label>
+                        <select id="style" name="style" class="form-control">
+                            <option value="abstract">Abstrait</option>
+                            <option value="geometric">Géométrique</option>
+                            <option value="surreal">Surréaliste</option>
+                            <option value="impressionist">Impressionniste</option>
+                            <option value="minimalist">Minimaliste</option>
+                            <option value="cyberpunk">Cyberpunk</option>
+                            <option value="nature">Nature</option>
+                            <option value="cosmic">Cosmique</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Ambiance/Mood -->
+                    <div class="form-group">
+                        <label for="mood">
+                            <i class="fas fa-heart"></i> Ambiance
+                        </label>
+                        <select id="mood" name="mood" class="form-control">
+                            <option value="calm">Calme</option>
+                            <option value="energetic">Énergique</option>
+                            <option value="dark">Sombre</option>
+                            <option value="nature">Nature</option>
+                            <option value="cosmic">Cosmique</option>
+                            <option value="neutral" selected>Neutre</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Complexité -->
+                    <div class="form-group">
+                        <label for="complexity">
+                            <i class="fas fa-layer-group"></i> 
+                            Complexité : <span id="complexityValue">5</span>
+                        </label>
+                        <input type="range" id="complexity" name="complexity" 
+                               class="form-range" min="1" max="10" value="5">
+                        <div class="range-labels">
+                            <span>Simple</span>
+                            <span>Complexe</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Couleur dominante -->
+                    <div class="form-group">
+                        <label for="color">
+                            <i class="fas fa-droplet"></i> Couleur dominante
+                        </label>
+                        <select id="color" name="color" class="form-control">
+                            <option value="random" selected>Aléatoire</option>
+                            <option value="blue">Bleu</option>
+                            <option value="red">Rouge</option>
+                            <option value="green">Vert</option>
+                            <option value="purple">Violet</option>
+                            <option value="orange">Orange</option>
+                            <option value="yellow">Jaune</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Boutons d'action -->
+                    <div class="action-buttons">
+                        <button type="submit" class="btn btn-primary btn-block">
+                            <i class="fas fa-magic"></i> Générer l'œuvre
+                        </button>
+                        <button type="button" id="randomBtn" class="btn btn-secondary btn-block">
+                            <i class="fas fa-shuffle"></i> Paramètres aléatoires
+                        </button>
+                    </div>
+                </form>
+                
+                <!-- Recommandations -->
+                {% if recommendations %}
+                <div class="recommendations-box">
+                    <h3><i class="fas fa-lightbulb"></i> Suggestions pour vous</h3>
+                    <div class="rec-list">
+                        {% for rec in recommendations|slice:":3" %}
+                        <div class="rec-item" data-style="{{ rec.style }}">
+                            <span class="rec-style">{{ rec.style|title }}</span>
+                            <span class="rec-reason">{{ rec.raison }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- Zone de prévisualisation -->
+            <div class="preview-panel">
+                <h2><i class="fas fa-eye"></i> Aperçu en temps réel</h2>
+                
+                <div class="preview-container">
+                    <div class="loading-spinner">
+                        <i class="fas fa-spinner fa-spin fa-3x"></i>
+                        <p>Génération en cours...</p>
+                    </div>
+                    
+                    <div id="previewArea">
+                        <div class="empty-preview">
+                            <i class="fas fa-image fa-4x"></i>
+                            <p>Votre œuvre apparaîtra ici</p>
+                            <small>Ajustez les paramètres et cliquez sur "Générer"</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Actions sur l'œuvre générée -->
+                <div id="artworkActions" style="display: none;">
+                    <button class="btn btn-success" id="downloadBtn">
+                        <i class="fas fa-download"></i> Télécharger
+                    </button>
+                    <button class="btn btn-info" id="shareBtn">
+                        <i class="fas fa-share"></i> Partager
+                    </button>
+                    <button class="btn btn-warning" id="regenerateBtn">
+                        <i class="fas fa-redo"></i> Régénérer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Gestion du générateur d'art
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('artGeneratorForm');
+    const complexitySlider = document.getElementById('complexity');
+    const complexityValue = document.getElementById('complexityValue');
+    const randomBtn = document.getElementById('randomBtn');
+    const previewArea = document.getElementById('previewArea');
+    const loadingSpinner = document.querySelector('.loading-spinner');
+    const artworkActions = document.getElementById('artworkActions');
+    
+    // Mise à jour de la valeur de complexité
+    complexitySlider.addEventListener('input', function() {
+        complexityValue.textContent = this.value;
+    });
+    
+    // Paramètres aléatoires
+    randomBtn.addEventListener('click', function() {
+        const styles = ['abstract', 'geometric', 'surreal', 'impressionist', 'minimalist', 'cyberpunk', 'nature', 'cosmic'];
+        const moods = ['calm', 'energetic', 'dark', 'nature', 'cosmic', 'neutral'];
+        const colors = ['random', 'blue', 'red', 'green', 'purple', 'orange', 'yellow'];
+        
+        document.getElementById('style').value = styles[Math.floor(Math.random() * styles.length)];
+        document.getElementById('mood').value = moods[Math.floor(Math.random() * moods.length)];
+        document.getElementById('color').value = colors[Math.floor(Math.random() * colors.length)];
+        document.getElementById('complexity').value = Math.floor(Math.random() * 10) + 1;
+        complexityValue.textContent = document.getElementById('complexity').value;
+    });
+    
+    // Génération de l'œuvre
+    form.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        // Affichage du spinner
+        loadingSpinner.classList.add('active');
+        previewArea.innerHTML = '';
+        artworkActions.style.display = 'none';
+        
+        // Récupération des données du formulaire
+        const formData = {
+            titre: document.getElementById('titre').value,
+            style: document.getElementById('style').value,
+            mood: document.getElementById('mood').value,
+            complexity: parseInt(document.getElementById('complexity').value),
+            color: document.getElementById('color').value
+        };
+        
+        try {
+            // Appel API pour générer l'œuvre
+            const response = await fetch('{% url "generate_artwork_api" %}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify(formData)
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                // Affichage de l'œuvre générée
+                previewArea.innerHTML = `
+                    <img src="${result.image_url}" 
+                         alt="${result.titre}" 
+                         class="generator-canvas">
+                `;
+                artworkActions.style.display = 'block';
+                
+                // Stockage de l'ID pour les actions ultérieures
+                artworkActions.dataset.artworkId = result.artwork_id;
+                
+                // Message de succès
+                showMessage('Œuvre générée avec succès !', 'success');
+            } else {
+                showMessage('Erreur lors de la génération : ' + result.error, 'error');
+            }
+        } catch (error) {
+            showMessage('Erreur de connexion : ' + error.message, 'error');
+        } finally {
+            loadingSpinner.classList.remove('active');
+        }
+    });
+    
+    // Recommandations cliquables
+    document.querySelectorAll('.rec-item').forEach(item => {
+        item.addEventListener('click', function() {
+            const style = this.dataset.style;
+            document.getElementById('style').value = style;
+            this.style.background = 'var(--primary-color)';
+            this.style.color = 'white';
+        });
+    });
+    
+    // Helper pour récupérer le CSRF token
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    
+    // Affichage de messages
+    function showMessage(message, type) {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type}`;
+        alertDiv.innerHTML = `
+            <span>${message}</span>
+            <button class="close-btn" onclick="this.parentElement.remove()">×</button>
+        `;
+        
+        const messagesContainer = document.querySelector('.messages-container') || 
+                                 document.createElement('div');
+        if (!document.querySelector('.messages-container')) {
+            messagesContainer.className = 'messages-container';
+            document.body.insertBefore(messagesContainer, document.body.firstChild);
+        }
+        
+        messagesContainer.appendChild(alertDiv);
+        
+        setTimeout(() => alertDiv.remove(), 5000);
+    }
+});
+</script>
+{% endblock %}

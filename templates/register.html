@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+
+{% block title %}Inscription - ArtMix{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="container">
+        <div class="auth-container">
+            <div class="auth-header">
+                <h1><i class="fas fa-user-plus"></i> Inscription</h1>
+                <p>Créez votre compte pour commencer à créer</p>
+            </div>
+            
+            <form method="post" class="auth-form">
+                {% csrf_token %}
+                
+                <div class="form-group">
+                    <label for="nom">
+                        <i class="fas fa-user"></i> Nom complet
+                    </label>
+                    <input type="text" id="nom" name="nom" class="form-control" 
+                           placeholder="Jean Dupont" required autofocus>
+                </div>
+                
+                <div class="form-group">
+                    <label for="email">
+                        <i class="fas fa-envelope"></i> Email
+                    </label>
+                    <input type="email" id="email" name="email" class="form-control" 
+                           placeholder="votre@email.com" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">
+                        <i class="fas fa-lock"></i> Mot de passe
+                    </label>
+                    <input type="password" id="password" name="password" class="form-control" 
+                           placeholder="••••••••" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password_confirm">
+                        <i class="fas fa-lock"></i> Confirmer le mot de passe
+                    </label>
+                    <input type="password" id="password_confirm" name="password_confirm" class="form-control" 
+                           placeholder="••••••••" required>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-block">
+                    <i class="fas fa-user-plus"></i> S'inscrire
+                </button>
+            </form>
+            
+            <div class="auth-footer">
+                <p>Vous avez déjà un compte ?</p>
+                <a href="{% url 'login' %}" class="btn btn-outline">
+                    <i class="fas fa-sign-in-alt"></i> Se connecter
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

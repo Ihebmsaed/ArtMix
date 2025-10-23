@@ -1,0 +1,36 @@
+# ArtMix - Dépendances Python
+# Installation : pip install -r requirements.txt
+
+# Framework Django
+Django==4.2.7
+
+# Connecteur MySQL
+mysqlclient==2.2.0
+
+# Manipulation d'images (génération d'art)
+Pillow==10.1.0
+
+# Gestion des variables d'environnement (optionnel mais recommandé)
+python-decouple==3.8
+
+# Django REST Framework pour l'API React
+djangorestframework==3.14.0
+djangorestframework-simplejwt==5.3.0
+
+# CORS pour autoriser les requêtes depuis React
+django-cors-headers==4.3.0
+
+# Filtres et recherche pour l'API
+django-filter==23.3
+
+# Serveur ASGI pour WebSocket (fonctionnalités temps réel)
+daphne==4.0.0
+
+# Pour les futures intégrations IA (placeholders actuellement)
+# numpy==1.24.3
+# scikit-learn==1.3.2
+# torch==2.1.0  # Pour les modèles de deep learning
+
+# Utilitaires
+python-dateutil==2.8.2
+pytz==2023.3

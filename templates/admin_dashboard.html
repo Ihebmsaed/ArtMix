@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+
+{% block title %}Tableau de bord Admin - ArtMix{% endblock %}
+
+{% block content %}
+<section class="admin-section">
+    <div class="container">
+        <div class="page-header">
+            <h1><i class="fas fa-chart-line"></i> Tableau de bord administrateur</h1>
+            <p>Gestion et suivi de la plateforme ArtMix</p>
+        </div>
+        
+        <!-- Statistiques principales -->
+        <div class="admin-stats">
+            <div class="admin-stat-card">
+                <div class="stat-icon bg-blue">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="stat-info">
+                    <h3>{{ total_users }}</h3>
+                    <p>Utilisateurs inscrits</p>
+                </div>
+            </div>
+            
+            <div class="admin-stat-card">
+                <div class="stat-icon bg-purple">
+                    <i class="fas fa-images"></i>
+                </div>
+                <div class="stat-info">
+                    <h3>{{ total_artworks }}</h3>
+                    <p>Œuvres créées</p>
+                </div>
+            </div>
+            
+            <div class="admin-stat-card">
+                <div class="stat-icon bg-orange">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <div class="stat-info">
+                    <h3>{{ pending_complaints }}</h3>
+                    <p>Réclamations en attente</p>
+                </div>
+            </div>
+            
+            <div class="admin-stat-card">
+                <div class="stat-icon bg-green">
+                    <i class="fas fa-list"></i>
+                </div>
+                <div class="stat-info">
+                    <h3>{{ total_complaints }}</h3>
+                    <p>Total réclamations</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Layout en 2 colonnes -->
+        <div class="admin-layout">
+            <!-- Colonne gauche -->
+            <div class="admin-column">
+                <!-- Utilisateurs récents -->
+                <div class="admin-panel">
+                    <h2><i class="fas fa-users"></i> Utilisateurs récents</h2>
+                    <div class="table-responsive">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Nom</th>
+                                    <th>Email</th>
+                                    <th>Rôle</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for user in recent_users %}
+                                <tr>
+                                    <td>{{ user.nom }}</td>
+                                    <td>{{ user.email }}</td>
+                                    <td>
+                                        <span class="badge badge-{{ user.role }}">
+                                            {{ user.get_role_display }}
+                                        </span>
+                                    </td>
+                                    <td>{{ user.date_inscription|date:"d/m/Y" }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <!-- Œuvres récentes -->
+                <div class="admin-panel">
+                    <h2><i class="fas fa-images"></i> Œuvres récentes</h2>
+                    <div class="table-responsive">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Titre</th>
+                                    <th>Style</th>
+                                    <th>Créateur</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for artwork in recent_artworks %}
+                                <tr>
+                                    <td>
+                                        <a href="{% url 'artwork_detail' artwork.id %}">
+                                            {{ artwork.titre }}
+                                        </a>
+                                    </td>
+                                    <td>{{ artwork.get_style_display }}</td>
+                                    <td>{{ artwork.createur.nom }}</td>
+                                    <td>{{ artwork.date_creation|date:"d/m/Y" }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Colonne droite -->
+            <div class="admin-column">
+                <!-- Réclamations en attente -->
+                <div class="admin-panel">
+                    <h2><i class="fas fa-flag"></i> Réclamations en attente</h2>
+                    <div class="complaints-list">
+                        {% for complaint in pending_complaints_list %}
+                        <div class="complaint-item">
+                            <div class="complaint-header">
+                                <h4>{{ complaint.sujet }}</h4>
+                                <span class="badge badge-{{ complaint.categorie_ia }}">
+                                    {{ complaint.get_categorie_ia_display }}
+                                </span>
+                            </div>
+                            <p class="complaint-desc">{{ complaint.description|truncatewords:20 }}</p>
+                            <div class="complaint-meta">
+                                <span><i class="fas fa-user"></i> {{ complaint.utilisateur.nom }}</span>
+                                <span><i class="fas fa-calendar"></i> {{ complaint.date|date:"d/m/Y" }}</span>
+                            </div>
+                            <div class="complaint-actions">
+                                <form method="post" action="{% url 'admin_process_complaint' complaint.id %}" style="display: inline;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="traiter">
+                                    <button type="submit" class="btn btn-sm btn-success">
+                                        <i class="fas fa-check"></i> Traiter
+                                    </button>
+                                </form>
+                                <form method="post" action="{% url 'admin_process_complaint' complaint.id %}" style="display: inline;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="rejeter">
+                                    <button type="submit" class="btn btn-sm btn-danger">
+                                        <i class="fas fa-times"></i> Rejeter
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="empty-state">
+                            <i class="fas fa-check-circle"></i>
+                            <p>Aucune réclamation en attente</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <!-- Répartition par style -->
+                <div class="admin-panel">
+                    <h2><i class="fas fa-chart-pie"></i> Œuvres par style</h2>
+                    <div class="chart-container">
+                        {% for item in artworks_by_style %}
+                        <div class="chart-item">
+                            <div class="chart-label">
+                                <span>{{ item.style|title }}</span>
+                                <strong>{{ item.count }}</strong>
+                            </div>
+                            <div class="chart-bar">
+                                <div class="chart-fill" style="width: {{ item.count }}%"></div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

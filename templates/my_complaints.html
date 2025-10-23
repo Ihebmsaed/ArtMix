@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block title %}Mes réclamations - ArtMix{% endblock %}
+
+{% block content %}
+<section class="complaints-section">
+    <div class="container">
+        <div class="page-header">
+            <h1><i class="fas fa-list"></i> Mes réclamations</h1>
+            <a href="{% url 'submit_complaint' %}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Nouvelle réclamation
+            </a>
+        </div>
+        
+        <div class="complaints-list">
+            {% for complaint in complaints %}
+            <div class="complaint-card">
+                <div class="complaint-header">
+                    <h3>{{ complaint.sujet }}</h3>
+                    <span class="badge badge-{{ complaint.statut }}">
+                        {{ complaint.get_statut_display }}
+                    </span>
+                </div>
+                
+                <div class="complaint-body">
+                    <p>{{ complaint.description }}</p>
+                </div>
+                
+                <div class="complaint-meta">
+                    <span class="meta-item">
+                        <i class="fas fa-tag"></i> {{ complaint.get_categorie_ia_display }}
+                    </span>
+                    <span class="meta-item">
+                        <i class="fas fa-calendar"></i> {{ complaint.date|date:"d/m/Y à H:i" }}
+                    </span>
+                </div>
+                
+                {% if complaint.reponse_admin %}
+                <div class="admin-response">
+                    <h4><i class="fas fa-reply"></i> Réponse de l'administrateur</h4>
+                    <p>{{ complaint.reponse_admin }}</p>
+                </div>
+                {% endif %}
+            </div>
+            {% empty %}
+            <div class="empty-state">
+                <i class="fas fa-inbox"></i>
+                <p>Vous n'avez aucune réclamation</p>
+                <a href="{% url 'submit_complaint' %}" class="btn btn-primary">
+                    Signaler un problème
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

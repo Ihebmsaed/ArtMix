@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ artwork.titre }} - ArtMix{% endblock %}
+
+{% block content %}
+<section class="artwork-detail-section">
+    <div class="container">
+        <!-- Image principale -->
+        <div class="artwork-showcase">
+            <div class="artwork-main-image">
+                <img src="{{ artwork.image.url }}" alt="{{ artwork.titre }}">
+            </div>
+            
+            <!-- Informations -->
+            <div class="artwork-details">
+                <h1>{{ artwork.titre }}</h1>
+                
+                <div class="artwork-metadata">
+                    <div class="meta-item">
+                        <i class="fas fa-palette"></i>
+                        <span>{{ artwork.get_style_display }}</span>
+                    </div>
+                    <div class="meta-item">
+                        <i class="fas fa-user"></i>
+                        <span>{{ artwork.createur.nom }}</span>
+                    </div>
+                    <div class="meta-item">
+                        <i class="fas fa-calendar"></i>
+                        <span>{{ artwork.date_creation|date:"d F Y" }}</span>
+                    </div>
+                </div>
+                
+                {% if artwork.description %}
+                <div class="artwork-description">
+                    <h3><i class="fas fa-align-left"></i> Description</h3>
+                    <p>{{ artwork.description }}</p>
+                </div>
+                {% endif %}
+                
+                <!-- Paramètres de génération -->
+                <div class="generation-params">
+                    <h3><i class="fas fa-cog"></i> Paramètres de génération</h3>
+                    <div class="params-grid">
+                        {% for key, value in artwork.parametres_generation.items %}
+                        <div class="param-item">
+                            <strong>{{ key|title }}</strong>
+                            <span>{{ value }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <!-- Actions -->
+                <div class="artwork-actions">
+                    {% if user.is_authenticated %}
+                    <button class="btn btn-primary" onclick="personalizeArtwork()">
+                        <i class="fas fa-sliders-h"></i> Personnaliser
+                    </button>
+                    <button class="btn btn-success" onclick="downloadArtwork()">
+                        <i class="fas fa-download"></i> Télécharger
+                    </button>
+                    {% endif %}
+                    <button class="btn btn-info" onclick="shareArtwork()">
+                        <i class="fas fa-share"></i> Partager
+                    </button>
+                    {% if user == artwork.createur or user.role == 'administrateur' %}
+                    <button class="btn btn-danger" onclick="deleteArtwork()">
+                        <i class="fas fa-trash"></i> Supprimer
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Personnalisations existantes -->
+        {% if customizations %}
+        <div class="customizations-section">
+            <h2><i class="fas fa-palette"></i> Personnalisations de cette œuvre</h2>
+            <div class="customizations-grid">
+                {% for custom in customizations %}
+                <div class="customization-card">
+                    {% if custom.rendu_final %}
+                    <img src="{{ custom.rendu_final.url }}" alt="Personnalisation">
+                    {% endif %}
+                    <p><i class="fas fa-user"></i> {{ custom.utilisateur.nom }}</p>
+                    <p><i class="fas fa-clock"></i> {{ custom.date_modification|timesince }}</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<script>
+function personalizeArtwork() {
+    window.location.href = "{% url 'art_generator' %}?base={{ artwork.id }}";
+}
+
+function downloadArtwork() {
+    const link = document.createElement('a');
+    link.href = "{{ artwork.image.url }}";
+    link.download = "{{ artwork.titre }}.png";
+    link.click();
+}
+
+function shareArtwork() {
+    const url = window.location.href;
+    if (navigator.share) {
+        navigator.share({
+            title: "{{ artwork.titre }}",
+            text: "Découvrez cette œuvre sur ArtMix !",
+            url: url
+        });
+    } else {
+        ArtMix.copyToClipboard(url);
+        ArtMix.showNotification('Lien copié dans le presse-papier !', 'success');
+    }
+}
+
+function deleteArtwork() {
+    if (confirm('Êtes-vous sûr de vouloir supprimer cette œuvre ?')) {
+        // Implémenter la suppression
+        alert('Fonctionnalité à implémenter');
+    }
+}
+</script>
+{% endblock %}

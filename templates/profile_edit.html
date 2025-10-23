@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+
+{% block title %}Modifier mon profil - ArtMix{% endblock %}
+
+{% block content %}
+<section class="profile-edit-section">
+    <div class="container">
+        <div class="page-header">
+            <h1><i class="fas fa-edit"></i> Modifier mon profil</h1>
+        </div>
+        
+        <div class="edit-container">
+            <form method="post" enctype="multipart/form-data" class="profile-form">
+                {% csrf_token %}
+                
+                <div class="form-group">
+                    <label for="nom">
+                        <i class="fas fa-user"></i> Nom complet
+                    </label>
+                    <input type="text" id="nom" name="nom" class="form-control" 
+                           value="{{ user.nom }}" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="bio">
+                        <i class="fas fa-quote-left"></i> Biographie
+                    </label>
+                    <textarea id="bio" name="bio" class="form-control" 
+                              rows="4" placeholder="Parlez-nous de vous...">{{ user.bio }}</textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="photo">
+                        <i class="fas fa-image"></i> Photo de profil
+                    </label>
+                    {% if user.photo %}
+                    <div class="current-photo">
+                        <img src="{{ user.photo.url }}" alt="Photo actuelle" style="max-width: 200px; border-radius: 8px;">
+                    </div>
+                    {% endif %}
+                    <input type="file" id="photo" name="photo" class="form-control" accept="image/*">
+                </div>
+                
+                <div class="form-group">
+                    <label for="preferences">
+                        <i class="fas fa-heart"></i> Préférences artistiques
+                    </label>
+                    <input type="text" id="preferences" name="preferences" class="form-control" 
+                           value="{{ user.preferences.styles|join:', ' }}" 
+                           placeholder="abstract, geometric, nature (séparez par des virgules)">
+                    <small class="form-text">Entrez vos styles préférés séparés par des virgules</small>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Enregistrer les modifications
+                    </button>
+                    <a href="{% url 'profile' %}" class="btn btn-secondary">
+                        <i class="fas fa-times"></i> Annuler
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}
